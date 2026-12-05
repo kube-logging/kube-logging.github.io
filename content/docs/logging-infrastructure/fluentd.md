@@ -314,6 +314,36 @@ The placeholder pod just runs a pause container, and goes away as soon as the jo
 
 You can mark volumes that should be ignored by the drain logic by adding the label `logging.banzaicloud.io/drain: no` to the PVC.
 
+### Update strategy {#update-strategy}
+
+When the Fluentd pod template changes, for example after you change the Fluentd image or resources, Kubernetes replaces the Fluentd pods one at a time. On a large Fluentd deployment, this rollout can take a long time. To change how Kubernetes replaces the pods, set **updateStrategy** in the **scaling** subsection. The operator passes this field to the Fluentd StatefulSet as written, so it accepts the same fields as the [StatefulSet update strategy](https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/#update-strategies). If you don't set it, the Kubernetes default applies.
+
+Set the update strategy in the Logging or FluentdConfig resource rather than on the StatefulSet: the operator reverts manual changes to the StatefulSet.
+
+For example, the following configuration lets Kubernetes replace up to 10% of the Fluentd pods at the same time:
+
+```yaml
+apiVersion: logging.banzaicloud.io/v1beta1
+kind: Logging
+metadata:
+  name: default-logging-simple
+spec:
+  fluentd:
+    scaling:
+      replicas: 10
+      updateStrategy:
+        type: RollingUpdate
+        rollingUpdate:
+          # An absolute number of pods or a percentage of replicas, rounded up
+          maxUnavailable: 10%
+  fluentbit: {}
+  controlNamespace: logging
+```
+
+The `maxUnavailable` field requires the `MaxUnavailableStatefulSet` [feature gate](https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/) of Kubernetes. The gate is enabled by default in Kubernetes 1.37 and later. On earlier versions, check whether the gate is enabled on your cluster: if it isn't, Kubernetes ignores `maxUnavailable`.
+
+To replace pods only when you delete them, set `type: OnDelete`.
+
 ### Autoscaling with HPA {#autoscaling}
 
 To configure autoscaling of the Fluentd deployment using Horizontal Pod Autoscaler (HPA), complete the following steps.
