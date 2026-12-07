@@ -32,7 +32,7 @@ aliases:
 
 If your cluster pulls images from a private registry or mirror, set the `global.registry` Helm value. One value covers the whole installation:
 
-- The chart uses the registry for the operator image and the test receiver image.
+- The chart uses the registry for the operator image and the test receiver image. If you enable the chart's EventTailer with `logging.eventTailer.enabled`, the chart uses the registry for its image too, including a repository you set in `logging.eventTailer.image.repository`.
 - The chart passes the registry to the operator in the [`--default-image-registry`](#images) argument. The operator then pulls the default images of the components it deploys from that registry. This covers the images of Fluentd, Fluent Bit, syslog-ng, and their sidecars, such as the config reloaders and the drain watch image. It also covers the images of the HostTailer, EventTailer, and File Tailer Webhook extensions.
 
 For example:
