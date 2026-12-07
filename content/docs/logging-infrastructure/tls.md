@@ -49,6 +49,7 @@ The operator always sets the following fields and overrides any value you set fo
 
 - `ca_path`, `cert_path`, and `private_key_path`, which point to the files of the secret set in `secretName`
 - `client_cert_auth`, which is always `true`
+- `insecure`, which is always `false`, so Fluentd always applies the `ciphers` list
 - the `security` section, which uses the value of `sharedKey`
 
 The operator keeps the other fields of the `transport` section, such as `ciphers` and `version`. If you don't set `version`, it defaults to `TLSv1_2`.
