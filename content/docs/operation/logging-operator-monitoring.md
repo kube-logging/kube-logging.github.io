@@ -42,6 +42,23 @@ spec:
 
 For more details on installing the Prometheus operator and configuring and accessing metrics, see the following procedures.
 
+### Fluentd metrics ports with multiple workers
+
+With multiple Fluentd workers, each worker serves metrics on its own port. The ports start at `spec.fluentd.metrics.port` and continue for one port per worker, so 4 workers starting at 24231 use 24231-24234. This range must not include the Fluentd input ports. These are `spec.fluentd.port` and `spec.fluentd.forwardInputConfig.port`, which default to 24240.
+
+If you don't set `metrics.port` for Fluentd, the Logging operator uses 24231. With the default input ports and 10 or more workers, that range would include an input port. In that case, the Logging operator starts the range at the port above the highest input port, normally 24241.
+
+If you set `metrics.port` and the range includes an input port, the Logging operator still deploys Fluentd. It reports the overlap as a problem on the resource that configures Fluentd. That is the `Logging` resource, or the [`FluentdConfig` resource]({{< relref "/docs/logging-infrastructure/fluentd.md#using-the-standalone-fluentdconfig-resource" >}}) if you use one. For example:
+
+```shell
+kubectl get logging example -o jsonpath='{.status.problems}' | jq .
+[
+  "metrics ports 24231-24244 of 14 fluentd worker(s) overlap with port 24240, set metrics.port to a free range"
+]
+```
+
+To fix it, set `metrics.port` to a port whose range is free, or reduce the number of workers. You can also remove `metrics.port` to let the Logging operator choose the range. The problem clears from the status on the next reconciliation.
+
 ## Install Prometheus Operator with Helm
 
 1. Create `logging` namespace
