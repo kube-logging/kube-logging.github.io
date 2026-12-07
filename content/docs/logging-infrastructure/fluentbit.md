@@ -167,7 +167,7 @@ spec:
 
 Set `kubeletFineGrainedAuthz` only if the kubelet on every node has the `KubeletFineGrainedAuthz` feature enabled. The feature is enabled by default in kubelet 1.33 and later, and always enabled from 1.36. Nodes can lack it even when the control plane is newer. Kubelets older than 1.33 don't enable it by default. On kubelets 1.33 to 1.35, the feature gate can be turned off. On such a node, the kubelet rejects the requests of Fluent Bit, and Fluent Bit logs the error only at debug level. The log records from that node don't get Kubernetes metadata, so Flows that select logs by pod label don't match them.
 
-The operator can grant Fluent Bit only the permissions it has itself, so the ClusterRole of the Logging operator needs `nodes/pods` as well. The Helm chart includes it. If you manage the RBAC resources of the operator yourself, add `nodes/pods` to its ClusterRole when you upgrade the operator. For example, this applies if you set `rbac.enabled=false` in the Helm chart. Otherwise, the API server refuses to create the Fluent Bit ClusterRole, and the operator stops reconciling Fluent Bit for that logging resource.
+The operator can grant Fluent Bit only the permissions it has itself, so the ClusterRole of the Logging operator needs `nodes/pods` as well. The Helm chart includes it. If you manage the RBAC resources of the operator yourself, for example with `rbac.enabled=false` in the Helm chart, add `nodes/pods` to its ClusterRole before you set `kubeletFineGrainedAuthz` to `true`. Otherwise, the API server refuses to create the Fluent Bit ClusterRole, and the operator stops reconciling Fluent Bit for that logging resource.
 
 ## Tail input
 
