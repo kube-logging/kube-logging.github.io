@@ -3,6 +3,10 @@ title: What's new
 weight: 50
 ---
 
+## Unreleased
+
+- The [Exception Detector]({{< relref "/docs/configuration/plugins/filters/detect_exceptions.md" >}}) filter doesn't support multiple Fluentd workers. Fluentd fails to start if a flow uses it while [`workers`]({{< relref "/docs/configuration/crds/v1beta1/fluentd_types.md#fluentdspec-workers" >}}) is greater than 1. The Logging operator now rejects this combination instead of rendering a configuration that Fluentd can't load. Flows and ClusterFlows that use `detectExceptions` in this setup get a status problem that tells you to remove the filter or set `workers` to 1. Until you fix them, the operator doesn't reconcile the Fluentd and Fluent Bit resources of that Logging. To skip only the affected Flows and ClusterFlows and apply the rest of the configuration, enable [`skipInvalidResources`]({{< relref "/docs/configuration/crds/v1beta1/logging_types.md#loggingspec-skipinvalidresources" >}}). Use this option when the people who write flows don't own the Logging resource. This option doesn't cover `detectExceptions` in the Logging resource's [`globalFilters`]({{< relref "/docs/configuration/crds/v1beta1/logging_types.md#loggingspec-globalfilters" >}}) or [`defaultFlow`]({{< relref "/docs/configuration/crds/v1beta1/logging_types.md#loggingspec-defaultflow" >}}). There, the filter always blocks reconciliation, and the problem appears in the status of the Logging resource.
+
 ## Version 6.5
 
 - The Fluentd image now includes [Typhoeus](https://github.com/typhoeus/typhoeus) as an alternative HTTP backend. Typhoeus supports connection keepalive, which can improve throughput when sending logs to HTTP-based outputs like [Elasticsearch]({{< relref "/docs/configuration/plugins/outputs/elasticsearch.md#elasticsearch-http_backend" >}}) and [OpenSearch]({{< relref "/docs/configuration/plugins/outputs/opensearch.md#opensearch-http_backend" >}}). To use it, set `http_backend: typhoeus` in your output configuration.
