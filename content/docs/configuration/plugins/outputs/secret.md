@@ -44,7 +44,7 @@ The operator will collect the secret and copy it to the `fluentd-output` secret.
 ```
 <match **>
     @type forward
-    tls_cert_path /fluentd/etc/secret/default-fluentd-tls-tls.crt
+    tls_cert_path /fluentd/secret/default-fluentd-tls-tls.crt
     ...
 </match>
 ```
@@ -70,5 +70,11 @@ data:
 
 The mount path is generated from the secret information
 ```bash
-/fluentd/etc/secret/$namespace-$secret_name-$secret_key
+/fluentd/secret/$namespace-$secret_name-$secret_key
 ```
+
+### Rotate mounted secrets
+
+When the content of a mounted secret changes, for example when you rotate the TLS certificates of an mTLS output, Fluentd reloads its configuration automatically. The operator copies the new value to the `fluentd-output` secret. The config reloader container of the Fluentd pods detects the changed file and triggers the reload. You don't have to restart the Fluentd pods to pick up the new certificates.
+
+> If you enable `compressConfigFile` in the Fluentd spec, the config reloader doesn't watch the mounted secrets, and changing a secret doesn't trigger a reload. Restart the Fluentd pods after you rotate the secret.
