@@ -19,4 +19,8 @@ The details for that and how to configure an HPA is described in the following d
 
 ## Scaling SyslogNG
 
+To run a fixed number of syslog-ng replicas, set `statefulSet.spec.replicas`. Set it in the **spec.syslogNG** section of the Logging resource, or in the **spec** of the syslogNGConfig resource.
+
+To let an autoscaler such as a Horizontal Pod Autoscaler (HPA) or KEDA manage the replica count instead, leave `statefulSet.spec.replicas` unset. Point the autoscaler at the `<logging-resource-name>-syslog-ng` StatefulSet. When the operator updates the StatefulSet, it keeps the replica count the autoscaler set. If you set `statefulSet.spec.replicas`, the operator applies that value on every update and overrides the autoscaler.
+
 SyslogNG can be scaled up as well, but persistent disk buffers are not processed automatically when scaling the statefulset down. That is currently a manual process.
