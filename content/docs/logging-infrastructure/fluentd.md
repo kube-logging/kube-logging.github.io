@@ -348,8 +348,7 @@ To configure autoscaling of the Fluentd deployment using Horizontal Pod Autoscal
     kubectl get --raw '/apis/custom.metrics.k8s.io/v1beta1/namespaces/default/pods/*/buffer_space_usage_ratio'
     ```
 
-1. The logging-operator enforces the replica count of the stateful set based on the logging resource's replica count, even if it's not set explicitly. To allow for HPA to control the replica count of the stateful set, this coupling has to be severed.
-**Currently, the only way to do that is by deleting the logging-operator deployment.**
+1. Make sure that `spec.fluentd.scaling.replicas` isn't set in the logging resource, so that the HPA controls the replica count of the Fluentd StatefulSet. When you change the logging resource later, the logging-operator keeps the replica count that the HPA set. If `scaling.replicas` is set, the logging-operator applies that value instead. If you remove the HPA later, set `scaling.replicas` explicitly, because otherwise the StatefulSet keeps the last replica count that the HPA set.
 
 1. Create a HPA resource. The following example tries to keep the average buffer volume usage of Fluentd instances at 80%.
 
