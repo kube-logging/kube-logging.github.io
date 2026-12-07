@@ -468,6 +468,30 @@ spec:
 
 The Fluentd image preloads the [jemalloc](https://jemalloc.net/) memory allocator through the `LD_PRELOAD` environment variable instead of using the default musl allocator. The upstream Fluentd project recommends jemalloc-based images for production because jemalloc mitigates memory fragmentation.
 
+The image tunes jemalloc through the `MALLOC_CONF` environment variable, with the same values as the official Fluentd images:
+
+```text
+dirty_decay_ms:400,muzzy_decay_ms:0,narenas:2,background_thread:true,thp:never,abort_conf:true
+```
+
+To change the tuning, set `MALLOC_CONF` in the `envVars` field of the Fluentd spec. Your value replaces the whole default, so include every option you want to keep. For example, to use four arenas instead of two:
+
+```yaml
+apiVersion: logging.banzaicloud.io/v1beta1
+kind: Logging
+metadata:
+  name: default-logging-simple
+spec:
+  fluentd:
+    envVars:
+      - name: MALLOC_CONF
+        value: "dirty_decay_ms:400,muzzy_decay_ms:0,narenas:4,background_thread:true,thp:never,abort_conf:true"
+  fluentbit: {}
+  controlNamespace: logging
+```
+
+With `abort_conf:true`, jemalloc treats an invalid option as fatal, so every process in the Fluentd container aborts at startup. If Fluentd fails to start after you change `MALLOC_CONF`, check the value for typos and unsupported options.
+
 To use the musl allocator instead, set `LD_PRELOAD` to an empty string in the `envVars` field of the Fluentd spec:
 
 ```yaml
