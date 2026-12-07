@@ -490,7 +490,7 @@ spec:
   controlNamespace: logging
 ```
 
-With `abort_conf:true`, jemalloc treats an invalid option as fatal, so every process in the Fluentd container aborts at startup. If Fluentd fails to start after you change `MALLOC_CONF`, check the value for typos and unsupported options.
+Because your value replaces the default, it stops Fluentd on an invalid option only if it keeps `abort_conf:true`. With that option, jemalloc treats an invalid option as fatal, so every process in the Fluentd container aborts at startup. Without it, jemalloc prints a warning such as `<jemalloc>: Invalid conf pair: ...`, ignores that option, and continues. If Fluentd fails to start or logs that warning after you change `MALLOC_CONF`, check the value for typos and unsupported options.
 
 To use the musl allocator instead, set `LD_PRELOAD` to an empty string in the `envVars` field of the Fluentd spec:
 
