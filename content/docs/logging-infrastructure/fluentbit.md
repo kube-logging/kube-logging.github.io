@@ -152,9 +152,9 @@ For the detailed list of available parameters for this plugin, see {{% xref "/do
 
 Use the Fluent Bit multiline filter to combine stack traces, such as Java or Python exceptions, into a single record. Fluent Bit combines them on the node, before the logs reach Fluentd. This is an alternative to the Fluentd [`detectExceptions`]({{< relref "/docs/configuration/plugins/filters/detect_exceptions.md" >}}) filter, which doesn't support multiple Fluentd workers. After moving exception detection to Fluent Bit, you can remove `detectExceptions` from your flows and run Fluentd with more than one worker. Every other Fluentd plugin you use must also support multiple workers.
 
-The filter is disabled by default. When you configure `filterMultiline`, the Logging operator places it before the other Fluent Bit filters. Fluent Bit re-emits the combined records to the start of the pipeline, so any filter placed before the multiline filter would process them twice.
+The filter is disabled by default. When you configure `filterMultiline`, the Logging operator places it before the other Fluent Bit filters. In buffered mode, Fluent Bit re-emits the combined records to the start of the pipeline. Any filter placed before the multiline filter would process them twice.
 
-The following example assumes CRI container logs. The `cri` parser of the tail input first reassembles log lines that the container runtime split into fragments. Then the filter applies the built-in `java` parser and a custom `python_exception` parser defined in `customParsers`.
+The following example assumes CRI container logs. The `cri` parser of the tail input first reassembles log lines that the container runtime split into fragments. It stores the text in the `log` key. Then the filter applies the built-in `java` parser and a custom `python_exception` parser defined in `customParsers`.
 
 ```yaml
 apiVersion: logging.banzaicloud.io/v1beta1
@@ -174,8 +174,7 @@ spec:
         Key_Group stream
         Rule "start_state" "/^Traceback \(most recent call last\):$/" "python"
         Rule "python" "/^[\t ]+.+$/" "python"
-        Rule "python" "/^(?:[^\s.():]+\.)*[^\s.():]+:.*$/" "python_end"
-        Rule "python" "/^(?:KeyboardInterrupt|SystemExit|StopIteration|GeneratorExit)$/" "python_end"
+        Rule "python" "/^(?:[^\s.():]+\.)*[^\s.():]+(?::.*)?$/" "python_end"
         Rule "python_end" "/^\s*$/" "python_end"
         Rule "python_end" "/^(?:During handling of the above exception, another exception occurred:|The above exception was the direct cause of the following exception:)$/" "python_chain"
         Rule "python_chain" "/^\s*$/" "python_chain"
@@ -185,14 +184,32 @@ spec:
     # Comma-separated list of built-in or custom multiline parsers
     parser: java, python_exception
     keyContent: log
-    buffer: "On"
-    flushMs: 2000
-    emitterName: exception_multiline
+    buffer: "Off"
 ```
+
+Set `keyContent` to the record key that holds the log text. With `multiline.parser: [cri]` on the tail input, as in the example, that key is `log`. The default tail input of the Logging operator on containerd uses `Parser cri` without a multiline parser, which stores the text in the `message` key. In that case, set `keyContent: message`. If `keyContent` doesn't match the key, Fluent Bit starts without errors but doesn't combine any lines. If your container runtime isn't CRI-based, replace the `cri` tail parser with one that matches your runtime, and set `keyContent` to the key it writes.
 
 To run Fluentd with multiple workers, set `workers` in the `fluentd` section of your `logging` resource, for example, `workers: 2`. For details, see {{% xref "/docs/configuration/crds/v1beta1/fluentd_types.md#fluentdspec-workers" %}}.
 
-With buffering enabled, the filter holds incomplete records in memory until it emits them. To change where and how much it buffers, set `emitterStorageType` (`memory` or `filesystem`) and `emitterMemBufLimit`. If your container runtime isn't CRI-based, replace the `cri` tail parser with one that matches your runtime.
+#### Buffering and log loss {#filtermultiline-buffer}
+
+Set `buffer: "Off"` with the tail input, as in the example. The `buffer` option defaults to `On`, and in that mode the filter can lose logs when Fluentd is slow or restarting:
+
+- With `buffer: "On"`, every record passes through the in-memory emitter of the filter. When the emitter is full (`emitterMemBufLimit`, default `10M`), Fluent Bit drops new records from every container on the node. It logs the drop only at debug level. The tail input isn't paused and keeps advancing its file offsets, so the dropped lines aren't read again. Setting `emitterStorageType: filesystem` or a larger `emitterMemBufLimit` doesn't prevent this.
+- With `buffer: "Off"`, the filter processes each chunk of the tail input directly, and the tail input pauses at its `Mem_Buf_Limit` as it does without the filter. The trade-off is that the filter doesn't join a stack trace that's split across two tail reads. Such a trace arrives as two records.
+
+The other buffering options apply only when `buffer` is `On`:
+
+- `flushMs`: How long the filter waits for more lines of a pending record, in milliseconds. Default: `2000`.
+- `emitterName`: Name of the emitter that re-emits combined records.
+- `emitterStorageType`: Where the emitter stores records, `memory` or `filesystem`. Default: `memory`.
+- `emitterMemBufLimit`: Memory limit of the emitter. Default: `10M`.
+
+Fluent Bit fails to start on every node if `buffer` isn't `On` or `Off`, if `emitterStorageType` isn't `memory` or `filesystem`, or if `flushMs` is set below `500`.
+
+#### Interleaved stdout and stderr with the java parser {#filtermultiline-java}
+
+The built-in `java` parser doesn't group lines by the `stream` key. If a container writes to stdout and stderr at the same time, a Java stack trace can pick up lines from the other stream. The `python_exception` parser in the example avoids this with `Key_Group stream`. To do the same for Java, copy the rules of the built-in parser from the [Fluent Bit source](https://github.com/fluent/fluent-bit/blob/v5.1.2/src/multiline/flb_ml_parser_java.c) into a custom parser in `customParsers`. Add `Key_Group stream` to it, and use that parser instead of `java`.
 
 For the detailed list of available parameters, see {{% xref "/docs/configuration/crds/v1beta1/fluentbit_types.md" %}}.
 [More info](https://docs.fluentbit.io/manual/data-pipeline/filters/multiline-stacktrace)
