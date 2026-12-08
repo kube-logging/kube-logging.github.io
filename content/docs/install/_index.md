@@ -30,10 +30,14 @@ aliases:
 
 ## Pull images from a private registry {#private-registry}
 
-If your cluster pulls images from a private registry or mirror, set the `global.registry` Helm value. One value covers the whole installation:
+If your cluster pulls images from a private registry or mirror, set the `global.registry` Helm value instead of overriding the image of every component:
 
-- The chart uses the registry for the operator image and the test receiver image. If you enable the chart's EventTailer with `logging.eventTailer.enabled`, the chart uses the registry for its image too, including a repository you set in `logging.eventTailer.image.repository`.
+- The chart uses the registry for the operator image and the test receiver image. If you enable the chart's EventTailer with `logging.eventTailer.enabled`, the chart uses the registry for its image too. The chart replaces the registry of these images even if you set their repository in the values, such as `image.repository`, `testReceiver.image`, or `logging.eventTailer.image.repository`.
 - The chart passes the registry to the operator in the [`--default-image-registry`](#images) argument. The operator then pulls the default images of the components it deploys from that registry. This covers the images of Fluentd, Fluent Bit, syslog-ng, and their sidecars, such as the config reloaders and the drain watch image. It also covers the images of the HostTailer, EventTailer, and File Tailer Webhook extensions.
+
+`global.registry` doesn't apply to the images of the Telemetry Controller subchart that the chart installs when you set `telemetry-controller.install=true`. Set the subchart's own image values to pull them from your mirror.
+
+Set the registry to a registry host, optionally with a port and a path, such as `mirror.example.com` or `mirror.example.com:5000/logging`. Don't include a scheme such as `https://` or spaces. If the value isn't a valid registry, the image names become invalid and the pods of every component fail to start.
 
 For example:
 
@@ -50,7 +54,11 @@ The registry replaces only the registry part of each image name, so your mirror 
 
 An image name without a registry gets the registry added in front. Image tags don't change. For the default images and versions to mirror, see {{% xref "/docs/image-versions.md" %}}.
 
-The registry applies only to default images. If a `Logging` or other resource sets an image repository explicitly, the operator uses that value as it is. The Helm chart itself is still pulled from the address in the install command.
+The default images come from several upstream registries (`ghcr.io`, `docker.io`, and `registry.k8s.io`), and all of them are mapped to the same registry. Use a mirror that holds the images of all these registries under one address. A pull-through cache of a single upstream registry doesn't work.
+
+The operator applies the registry only to default images. If a `Logging` or other resource sets an image repository explicitly, the operator uses that value as it is. The Helm chart itself is still pulled from the address in the install command.
+
+The File Tailer Webhook injects its sidecar into your own pods, so the operator can't add pull secrets for the sidecar image. If your mirror requires credentials, provide them at the node level or in the pods that get the sidecar.
 
 ## Operator arguments {#arguments}
 
