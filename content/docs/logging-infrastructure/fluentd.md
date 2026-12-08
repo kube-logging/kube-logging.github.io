@@ -127,6 +127,27 @@ To migrate your **spec.fluentd** configuration from the Logging resource to a se
 
 1. Delete the **spec.fluentd** section from the Logging resource, then apply the Logging and the FluentdConfig CRDs.
 
+1. Check that the Logging resource no longer has a **spec.fluentd** section:
+
+    ```shell
+    kubectl get logging example-logging-resource -o jsonpath='{.spec.fluentd}'
+    ```
+
+    If the command prints nothing, the migration is complete.
+
+    Part of the section can remain when both of the following are true:
+
+    - You apply your manifests with server-side apply, for example, with `kubectl apply --server-side`, Flux, or Argo CD with `ServerSideApply=true`.
+    - Logging operator version 6.9.0 or earlier reconciled the Logging resource while it had both a **spec.fluentd** section and a FluentdConfig. These versions write default values into **spec.fluentd**, and server-side apply removes only the fields that your manifest set.
+
+    As long as the leftover section exists, the operator can build a Fluentd StatefulSet from default values when you delete or rename the FluentdConfig.
+
+1. If the previous command printed a **spec.fluentd** section, remove it from the Logging resource:
+
+    ```shell
+    kubectl patch logging example-logging-resource --type=json -p '[{"op":"remove","path":"/spec/fluentd"}]'
+    ```
+
 ## Using the standalone FluentdConfig resource
 
 The standalone FluentdConfig is a namespaced resource that allows the configuration of the Fluentd aggregator in the control namespace, separately from the Logging resource. This allows you to use a multi-tenant model, where tenant owners are responsible for operating their own aggregator, while the Logging resource is in control of the central operations team. For more information about the multi-tenancy model where the collector is capable of routing logs based on namespaces to individual aggregators and where aggregators are fully isolated, see this blog post about [Multi-tenancy using Logging operator](https://axoflow.com/multi-tenancy-using-logging-operator/).
