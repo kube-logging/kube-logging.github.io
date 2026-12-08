@@ -75,6 +75,4 @@ The mount path is generated from the secret information
 
 ### Rotate mounted secrets
 
-When the content of any secret that an output references with `mountFrom` changes, Fluentd reloads its configuration automatically. This applies to every mounted value, such as the TLS certificates of an mTLS output, a password, or a token. The operator copies the new value to the `fluentd-output` secret. The config reloader container of the Fluentd pods detects the changed file and triggers the reload. You don't have to restart the Fluentd pods to pick up the new value.
-
-> If you enable `compressConfigFile` in the Fluentd spec, the config reloader doesn't watch the mounted secrets, and changing a secret doesn't trigger a reload. Restart the Fluentd pods after you rotate the secret.
+When the content of any secret that an output references with `mountFrom` changes, Fluentd reloads its configuration automatically. This applies to every mounted value, such as the TLS certificates of an mTLS output, a password, or a token. The operator copies the new value to the `fluentd-output` secret. The config reloader container of the Fluentd pods detects the changed file and triggers the reload. You don't have to restart the Fluentd pods to pick up the new value. This works whether or not `compressConfigFile` is enabled in the Fluentd spec.
