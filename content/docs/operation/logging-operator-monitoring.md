@@ -55,6 +55,12 @@ The problem count of a `Logging` resource includes failed configuration checks. 
 logging_resource_problems{kind="Logging"} > 0
 ```
 
+An alert rule on `logging_resource_problems > 0` without a `kind` filter also fires for `Logging` resources that have problems. To limit a rule to flows and outputs, add a `kind!="Logging"` filter:
+
+```promql
+logging_resource_problems{kind!="Logging"} > 0
+```
+
 To see the problems behind a nonzero value, check the `problems` field in the status of the resource:
 
 ```bash
