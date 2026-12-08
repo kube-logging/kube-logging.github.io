@@ -61,7 +61,10 @@ The default images come from several upstream registries (`ghcr.io`, `docker.io`
 
 The operator applies the registry only to default images. If a `Logging` or other resource sets an image repository explicitly, the operator uses that value as it is. The Helm chart itself is still pulled from the address in the install command.
 
-The File Tailer Webhook injects its sidecar into your own pods, so the operator can't add pull secrets for the sidecar image. If your mirror requires credentials, provide them at the node level or in the pods that get the sidecar.
+If your mirror requires credentials, add them as pull secrets:
+
+- The placeholder pod that Fluentd drain creates pulls the pause image with the pull secrets of the Fluentd image. Set them in the `imagePullSecrets` field of the Fluentd `image`, not of `scaling.drain.pauseImage`.
+- The File Tailer Webhook injects its sidecar into your own pods, so the operator can't add pull secrets for the sidecar image. Provide them at the node level or in the pods that get the sidecar.
 
 ## Operator arguments {#arguments}
 
