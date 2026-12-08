@@ -32,12 +32,14 @@ aliases:
 
 If your cluster pulls images from a private registry or mirror, set the `global.registry` Helm value instead of overriding the image of every component:
 
-- The chart uses the registry for the operator image and the test receiver image. If you enable the chart's EventTailer with `logging.eventTailer.enabled`, the chart uses the registry for its image too. The chart replaces the registry of these images even if you set their repository in the values, such as `image.repository`, `testReceiver.image`, or `logging.eventTailer.image.repository`.
-- The chart passes the registry to the operator in the [`--default-image-registry`](#images) argument. The operator then pulls the default images of the components it deploys from that registry. This covers the images of Fluentd, Fluent Bit, syslog-ng, and their sidecars, such as the config reloaders and the drain watch image. It also covers the images of the HostTailer, EventTailer, and File Tailer Webhook extensions.
+- The chart uses the registry for the operator image and the test receiver image. It does so even if you set their repository in the values, such as `image.repository` or `testReceiver.image`. To pull these images from another registry, leave `global.registry` empty, set the full images in the values, and pass the [`--default-image-registry`](#images) argument in `extraArgs` instead.
+- The chart passes the registry to the operator in the [`--default-image-registry`](#images) argument. The operator then pulls the default images of the components it deploys from that registry. This covers the images of Fluentd, Fluent Bit, syslog-ng, and their sidecars, such as the config reloaders and the drain watch image. It also covers the images of the HostTailer, EventTailer, and File Tailer Webhook extensions. This includes the EventTailer that the chart creates when you set `logging.eventTailer.enabled`, unless you set its `logging.eventTailer.image.repository` value. The operator uses a repository set there as it is.
 
 `global.registry` doesn't apply to the images of the Telemetry Controller subchart that the chart installs when you set `telemetry-controller.install=true`. Set the subchart's own image values to pull them from your mirror.
 
-Set the registry to a registry host, optionally with a port and a path, such as `mirror.example.com` or `mirror.example.com:5000/logging`. Don't include a scheme such as `https://` or spaces. If the value isn't a valid registry, the image names become invalid and the pods of every component fail to start.
+Set the registry to a registry host, optionally with a port and a path, such as `mirror.example.com` or `harbor:5000/logging`. The host must contain a dot or a port, or be `localhost`. Each path segment can contain only lowercase letters, digits, and the separators `.`, `_`, and `-`. Don't include a scheme such as `https://`, spaces, or empty path segments.
+
+The chart checks `global.registry`, so `helm install` or `helm upgrade` fails on an invalid value before it deploys anything. The operator checks its `--default-image-registry` argument at startup: it exits on an invalid value, and otherwise logs the registry it uses.
 
 For example:
 
@@ -98,7 +100,7 @@ The File Tailer Webhook injects its sidecar into your own pods, so the operator 
 
 ### Images
 
-- `--default-image-registry` (string, default `""`): Registry to pull the default images of the deployed components from, for example, a private mirror. Images set explicitly in the resources don't change. When you install with Helm, set the `global.registry` value instead, see [Pull images from a private registry](#private-registry).
+- `--default-image-registry` (string, default `""`): Registry to pull the default images of the deployed components from, for example, a private mirror. Images set explicitly in the resources don't change. The operator exits at startup if the value isn't a valid registry. When you install with Helm, set the `global.registry` value instead, see [Pull images from a private registry](#private-registry).
 
 To add arguments with `Helm` you can use the `extraArgs` field e.g:
 
