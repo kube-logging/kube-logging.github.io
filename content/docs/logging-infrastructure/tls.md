@@ -42,3 +42,42 @@ spec:
 ```
 
 For other parameters of the logging resource, see {{% xref "/docs/configuration/crds/v1beta1/logging_types.md" %}}.
+
+## Verify the Fluentd certificate in Fluent Bit (mutual TLS)
+
+When TLS is enabled, Fluentd requires Fluent Bit to present a client certificate signed by the CA in the Fluentd secret. By default, Fluent Bit doesn't check the certificate of Fluentd. To make both sides authenticate each other, set the following options in the `tls` section of the Fluent Bit configuration. They work the same in the `fluentbit` section of the `logging` resource and in the `FluentbitAgent` resource.
+
+| Name | Type | Default | Description |
+|------|------|---------|-------------|
+| verify | bool | false | Verify the Fluentd server certificate against the `ca.crt` file of the Fluent Bit secret. |
+| verifyHostname | bool | false | Also check that the Fluentd server certificate is issued for the host that Fluent Bit connects to. Requires `verify`. |
+| vhost | string | "" | Hostname that Fluent Bit sends as TLS Server Name Indication (SNI) and checks when `verifyHostname` is `true`. |
+
+To set up mutual TLS:
+
+1. Make sure that the `ca.crt` file of the Fluent Bit secret contains the CA that signed the Fluentd server certificate. For example, issue both certificates from the same CA. If Fluent Bit doesn't trust the CA of the Fluentd certificate, the connection fails and no logs reach Fluentd.
+1. If you enable `verifyHostname`, include the name that Fluent Bit checks in the Subject Alternative Names (SANs) of the Fluentd server certificate. If you don't set `vhost`, Fluent Bit checks the host it connects to: the value of `targetHost`, or by default the Fluentd service, for example, `default-logging-tls-fluentd.logging.svc.cluster.local`.
+1. Set `verify`, and optionally `verifyHostname`, in the Fluent Bit configuration. If you set `verifyHostname` without `verify`, the operator rejects the configuration.
+
+For example:
+
+```yaml
+apiVersion: logging.banzaicloud.io/v1beta1
+kind: Logging
+metadata:
+  name: default-logging-tls
+spec:
+  fluentd:
+    tls:
+      enabled: true
+      secretName: fluentd-tls
+      sharedKey: example-secret
+  fluentbit:
+    tls:
+      enabled: true
+      secretName: fluentbit-tls
+      sharedKey: example-secret
+      verify: true
+      verifyHostname: true
+  controlNamespace: logging
+```
