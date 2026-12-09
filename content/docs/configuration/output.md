@@ -92,7 +92,7 @@ spec:
     transport: tls
 ```
 
-When the content of a secret that a syslog-ng output references with `mountFrom` changes, syslog-ng reloads its configuration automatically. For example, after you rotate the TLS certificate in the previous example, you don't have to restart the syslog-ng pods.
+When the content of a secret that a syslog-ng output references with `mountFrom` changes, syslog-ng reloads its configuration automatically. The reload keeps connections that are already open to your destinations. syslog-ng uses a rotated TLS certificate, like the one in the previous example, only for new connections. To use the new certificate on every connection right away, restart the syslog-ng pods.
 
 - For the details of the supported output plugins, see {{% xref "/docs/configuration/plugins/syslog-ng-outputs/_index.md" %}}.
 - For the details of `SyslogNGOutput` custom resource, see {{% xref "/docs/configuration/crds/v1beta1/syslogng_output_types.md" %}}.
