@@ -59,6 +59,8 @@ To set up mutual TLS:
 1. If you enable `verifyHostname`, include the name that Fluent Bit checks in the Subject Alternative Names (SANs) of the Fluentd server certificate. If you don't set `vhost`, Fluent Bit checks the host it connects to: the value of `targetHost`, or by default the Fluentd service, for example, `default-logging-tls-fluentd.logging.svc.cluster.local`.
 1. Set `verify`, and optionally `verifyHostname`, in the Fluent Bit configuration. If you set `verifyHostname` without `verify`, the operator rejects the configuration.
 
+> Note: These options have no effect if you set `enableUpstream: true` in the Fluent Bit configuration. In upstream mode, Fluent Bit reads TLS settings from each node of the upstream configuration, and the operator doesn't write TLS settings there.
+
 For example:
 
 ```yaml
