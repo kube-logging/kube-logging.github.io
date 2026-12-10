@@ -56,10 +56,11 @@ When TLS is enabled, Fluentd requires Fluent Bit to present a client certificate
 To set up mutual TLS:
 
 1. Make sure that the `ca.crt` file of the Fluent Bit secret contains the CA that signed the Fluentd server certificate. For example, issue both certificates from the same CA. If Fluent Bit doesn't trust the CA of the Fluentd certificate, the connection fails and no logs reach Fluentd.
-1. If you enable `verifyHostname`, include the name that Fluent Bit checks in the Subject Alternative Names (SANs) of the Fluentd server certificate. If you don't set `vhost`, Fluent Bit checks the host it connects to: the value of `targetHost`, or by default the Fluentd service, for example, `default-logging-tls-fluentd.logging.svc.cluster.local`.
-1. Set `verify`, and optionally `verifyHostname`, in the Fluent Bit configuration. If you set `verifyHostname` without `verify`, the operator rejects the configuration.
+1. If you enable `verifyHostname`, include the name that Fluent Bit checks in the Subject Alternative Names (SANs) of the Fluentd server certificate. If you set `vhost`, Fluent Bit checks that name. Otherwise, it checks the host it connects to:
 
-> Note: These options have no effect if you set `enableUpstream: true` in the Fluent Bit configuration. In upstream mode, Fluent Bit reads TLS settings from each node of the upstream configuration, and the operator doesn't write TLS settings there.
+    - By default, the Fluentd service, for example, `default-logging-tls-fluentd.logging.svc.cluster.local`, or the value of `targetHost` if you set it.
+    - If you set `enableUpstream: true`, each Fluentd pod, for example, `default-logging-tls-fluentd-0.default-logging-tls-fluentd-headless.logging.svc.cluster.local`. Include the name of every Fluentd pod in the certificate, including pods added when Fluentd scales up. A certificate that contains only the service name fails the check.
+1. Set `verify`, and optionally `verifyHostname`, in the Fluent Bit configuration. If you set `verifyHostname` without `verify`, the operator rejects the configuration.
 
 For example:
 
