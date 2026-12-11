@@ -60,7 +60,7 @@ To set up mutual TLS:
 
     - By default, the Fluentd service, for example, `default-logging-tls-fluentd.logging.svc.cluster.local`, or the value of `targetHost` if you set it.
     - If you set `enableUpstream: true`, each Fluentd pod, for example, `default-logging-tls-fluentd-0.default-logging-tls-fluentd-headless.logging.svc.cluster.local`. Include the name of every Fluentd pod in the certificate, including pods added when Fluentd scales up. A certificate that contains only the service name fails the check.
-1. Set `verify`, and optionally `verifyHostname`, in the Fluent Bit configuration. If you set `verifyHostname` without `verify`, the operator rejects the configuration.
+1. Set `verify`, and optionally `verifyHostname`, in the Fluent Bit configuration. If you set `verifyHostname` without `verify`, the operator logs an error and doesn't update the Fluent Bit configuration until you also set `verify`.
 
 For example:
 
