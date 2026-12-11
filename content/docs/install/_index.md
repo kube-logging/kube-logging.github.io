@@ -115,7 +115,7 @@ To verify that the installation was successful, complete the following steps.
 
 Images and charts are signed with GitHub Actions OIDC token. We sign the digests of the images and the charts to ensure the integrity and authenticity of the artifacts.
 
-To verify signatures, you must have [cosign](https://docs.sigstore.dev/cosign/system_config/installation/) installed.
+To verify signatures, you must have [cosign](https://docs.sigstore.dev/cosign/system_config/installation/) 3 or later installed. The images and charts are signed with cosign 3, which stores signatures in the Sigstore bundle format. cosign 2 doesn't verify signatures in this format by default.
 
 ### Image verification
 
