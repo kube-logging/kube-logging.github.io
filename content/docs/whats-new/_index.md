@@ -3,6 +3,12 @@ title: What's new
 weight: 50
 ---
 
+## Unreleased
+
+- A Fluent Bit [`filterModify`]({{< relref "/docs/configuration/crds/v1beta1/fluentbit_types.md#filtermodify" >}}) rule or condition with a space in its key or value now takes effect. The Logging operator puts double quotes around such a key or value, and escapes `\` and `"` inside it. Previously, Fluent Bit read the space as an argument separator. Fluent Bit 5.1.2 ignored the rule without a message, and Fluent Bit 5.2 doesn't start. Keys and values without a space, and ones you already quoted, render as before.
+- The default Fluent Bit image, used by the Logging resource, the host tailer, and the File Tailer Webhook, is now version 5.2.1. The default AxoSyslog image is now version 4.31.0. Fluentd stays on version 1.19.3.
+- The bundled Telemetry Controller chart is now version 0.7.0, which has [breaking changes](https://github.com/kube-logging/telemetry-controller/releases/tag/0.7.0). If you install it as a subchart (`telemetry-controller.install: true`), read its release notes before you upgrade. `helm upgrade` doesn't update the Telemetry Controller CRDs, so apply them manually. The OpenTelemetry operator chart that Telemetry Controller bundles moves from version 0.123.0 to 0.130.0, and its ClusterRole gets more permissions.
+
 ## Version 6.5
 
 - The Fluentd image now includes [Typhoeus](https://github.com/typhoeus/typhoeus) as an alternative HTTP backend. Typhoeus supports connection keepalive, which can improve throughput when sending logs to HTTP-based outputs like [Elasticsearch]({{< relref "/docs/configuration/plugins/outputs/elasticsearch.md#elasticsearch-http_backend" >}}) and [OpenSearch]({{< relref "/docs/configuration/plugins/outputs/opensearch.md#opensearch-http_backend" >}}). To use it, set `http_backend: typhoeus` in your output configuration.
