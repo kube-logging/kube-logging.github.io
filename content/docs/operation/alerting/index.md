@@ -65,6 +65,8 @@ For the detailed list of default alerts, see the source code:
 - For [syslog-ng](https://github.com/kube-logging/logging-operator/blob/master/pkg/resources/syslogng/prometheusrules.go)
 - For [Fluent Bit](https://github.com/kube-logging/logging-operator/blob/master/pkg/resources/fluentbit/prometheusrules.go)
 
+Each default alert has a `runbook_url` annotation that links to the runbook of the alert. A runbook explains what the alert means and how it affects log delivery, and lists the steps to diagnose and fix the problem. Alertmanager notification templates and on-call tools can show this link with the alert. For the list of runbooks, see [Runbooks for the built-in alerts](https://github.com/kube-logging/logging-operator/blob/master/docs/runbooks/README.md). To link your own runbooks instead, see [Link your own runbooks](#custom-runbooks).
+
 To enable these alerts on your cluster, see [Enable the default alerting rules](#enable-default-alerts).
 
 ## Customize alerting rules {#customize-alerting-rules}
@@ -97,6 +99,31 @@ spec:
 
 For the list of fields you can set in `prometheusRulesOverride`, see [PrometheusRulesOverride]({{< relref "/docs/configuration/crds/v1beta1/common_types.md#prometheusrulesoverride" >}}).
 
+### Link your own runbooks {#custom-runbooks}
+
+To point an alert at your own runbook, set the `runbook_url` annotation in `prometheusRulesOverride`. The `annotations` you set replace all annotations of the alert, so also set `summary` and `description`, otherwise the alert loses them. For example:
+
+```yaml
+apiVersion: logging.banzaicloud.io/v1beta1
+kind: Logging
+metadata:
+  name: default-logging-simple
+  namespace: logging
+spec:
+  fluentd:
+    metrics:
+      prometheusRules: true
+      prometheusRulesOverride:
+      - alert: FluentdNodeDown
+        annotations:
+          summary: fluentd cannot be scraped
+          description: Prometheus could not scrape the Fluentd metrics endpoint.
+          runbook_url: https://runbooks.example.com/fluentd-node-down
+  controlNamespace: logging
+```
+
+Some alerts, such as `FluentdQueueLength`, exist at both `warning` and `critical` severity. The override applies to every rule with the matching alert name.
+
 ## Add custom alerting rules {#custom-alerting-rules}
 
 You can also add your own custom rules to the cluster by creating and applying [AlertmanagerConfig resources to the Prometheus Operator](https://github.com/prometheus-operator/prometheus-operator/blob/main/Documentation/developer/alerting.md).
@@ -116,6 +143,7 @@ spec:
       annotations:
         description: Prometheus could not scrape {{ "{{ $labels.job }}" }} for more
           than 30 minutes
+        runbook_url: https://github.com/kube-logging/logging-operator/blob/master/docs/runbooks/fluentdnodedown.md
         summary: fluentd cannot be scraped
       expr: up{job="logging-demo-fluentd-metrics", namespace="logging"} == 0
       for: 10m
