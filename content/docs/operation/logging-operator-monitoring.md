@@ -12,6 +12,8 @@ aliases:
 
 You can configure the Logging operator to expose metrics endpoints for Fluentd, Fluent Bit, and syslog-ng using ServiceMonitor resources. That way, a Prometheus operator running in the same cluster can automatically fetch your logging metrics.
 
+To collect the metrics of host tailers, see [Expose Prometheus metrics]({{< relref "/docs/configuration/extensions/kubernetes-host-tailer.md#expose-prometheus-metrics" >}}).
+
 ## Metrics Variables
 
 You can configure the following metrics-related options in the **spec.fluentd.metrics**, **spec.syslogNG.metrics**, and **spec.fluentbit.metrics** sections of your Logging resource.
