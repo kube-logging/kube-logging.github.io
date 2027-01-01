@@ -260,6 +260,75 @@ spec:
 EOF
 ```
 
+## Expose Prometheus metrics
+
+By default, the host tailer runs Fluent Bit without its HTTP server, so Prometheus has nothing to scrape. To expose the metrics of the tailers, set `spec.metrics.port`. When you leave `spec.metrics` unset, the host tailer DaemonSet doesn't change.
+
+Each tailer runs in its own container, and the containers share the network of the pod, so each tailer listens on its own port:
+
+- The first tailer listens on `spec.metrics.port`, and each later tailer listens on the port after the previous one. File tailers come first, in the order you list them, followed by systemd tailers.
+- A disabled tailer keeps its port reserved, so disabling or enabling a tailer doesn't change the ports of the other tailers.
+- Each container declares its port with the name `metrics-<port>`, for example, `metrics-2020`.
+
+Fluent Bit serves the metrics on the `/api/v1/metrics/prometheus` path, on IPv4 only.
+
+For example, the following host tailer exposes the metrics of `nginx-access` on port 2020, `nginx-error` on port 2021, and `my-systemd-tailer` on port 2022:
+
+```bash
+kubectl apply -f - <<EOF
+apiVersion: logging-extensions.banzaicloud.io/v1alpha1
+kind: HostTailer
+metadata:
+  name: multi-sample
+spec:
+  metrics:
+    port: 2020
+  fileTailers:
+    - name: nginx-access
+      path: /var/log/nginx/access.log
+    - name: nginx-error
+      path: /var/log/nginx/error.log
+  systemdTailers:
+    - name: my-systemd-tailer
+      maxEntries: 100
+      systemdFilter: kubelet.service
+EOF
+```
+
+If you deploy host tailers with the Logging operator Helm chart, set `metrics.port` on the instance under `logging.hostTailers.instances`.
+
+To check the endpoint of a tailer, forward its port from one of the host tailer pods, then request the metrics path:
+
+```bash
+kubectl port-forward pod/<host-tailer-pod-name> 2020:2020
+```
+
+```bash
+curl http://127.0.0.1:2020/api/v1/metrics/prometheus
+```
+
+### Scrape the metrics with the Prometheus operator
+
+The Logging operator doesn't create a Service or a ServiceMonitor for host tailer metrics. To scrape them with the Prometheus operator, create a PodMonitor in the namespace of the HostTailer. The host tailer pods carry the `app.kubernetes.io/instance: <hosttailer-name>-host-tailer` label. A pod metrics endpoint without a `port` field scrapes every port the pod declares, so one endpoint covers all the tailers of the pod.
+
+```bash
+kubectl apply -f - <<EOF
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: multi-sample-host-tailer
+  namespace: default
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: multi-sample-host-tailer
+  podMetricsEndpoints:
+    - path: /api/v1/metrics/prometheus
+EOF
+```
+
+Your Prometheus instance must select this PodMonitor. For example, if you installed the `kube-prometheus-stack` Helm chart, set `prometheus.prometheusSpec.podMonitorSelectorNilUsesHelmValues=false` so that Prometheus selects PodMonitors from other releases.
+
 ## Configuration options
 
 | Variable Name | Type | Required | Default | Description |
@@ -270,6 +339,13 @@ EOF
 | workloadMetaOverrides | *types.MetaBase | No | - | Override metadata of the created resources<br> |
 | workloadOverrides | *types.PodSpecBase | No | - | Override podSpec fields for the given daemonset<br> |
 | enableServiceLinks | *bool | No | - | EnableServiceLinks indicates whether information about services should be injected into the pod's environment variables, matching the syntax of Docker links. Defaults to true.<br> |
+| metrics | *HostTailerMetrics | No | - | Expose the Prometheus metrics of the tailers. Disabled when unset. For details, see [Expose Prometheus metrics](#expose-prometheus-metrics).<br> |
+
+### HostTailerMetrics
+
+| Variable Name | Type | Required | Default | Description |
+|---|---|---|---|---|
+| port | int32 | Yes | - | Port of the first tailer, between 1 and 65535. Each later tailer listens on the next port.<br> |
 
 ## Advanced configuration overrides
 
